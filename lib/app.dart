@@ -72,20 +72,32 @@ class _JarvisBootGateState extends State<JarvisBootGate> {
       return;
     }
 
-    final valid = await auth.validateToken();
-    if (!valid) {
-      await auth.logout();
-    }
+    final result = await auth.ensureRemoteSession();
     if (!mounted) return;
-    setState(() {
-      _home = valid ? const ChatScreen() : const LoginScreen();
-    });
+
+    switch (result) {
+      case TokenValidationResult.valid:
+        setState(() => _home = const ChatScreen());
+        return;
+      case TokenValidationResult.invalidAuth:
+      case TokenValidationResult.noToken:
+        if (result == TokenValidationResult.invalidAuth) {
+          await auth.logout();
+        }
+        if (!mounted) return;
+        setState(() => _home = const LoginScreen());
+        return;
+      case TokenValidationResult.unreachable:
+        // Keep the stored JWT; chat can retry when the network returns.
+        setState(() => _home = const ChatScreen());
+        return;
+    }
   }
 
   Future<void> _routeAuto(SecureStore store) async {
     final local = LocalCredentials(store: store);
     final auth = AuthService(secureStore: store);
-    final result = await auth.validateTokenDetailed();
+    final result = await auth.ensureRemoteSession();
 
     if (!mounted) return;
 

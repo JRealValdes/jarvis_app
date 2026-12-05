@@ -9,9 +9,16 @@ import '../domain/models/user_profile.dart';
 /// Secure persistence for secrets and local preferences (Keystore on Android).
 class SecureStore {
   SecureStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+      : _storage = storage ?? const FlutterSecureStorage(),
+        _memory = null;
 
-  final FlutterSecureStorage _storage;
+  /// In-memory store for unit tests (no platform channel).
+  SecureStore.memory()
+      : _storage = null,
+        _memory = <String, String>{};
+
+  final FlutterSecureStorage? _storage;
+  final Map<String, String>? _memory;
 
   static const _keyMode = 'jarvis_mode';
   static const _keyOpenAiApiKey = 'openai_api_key';
@@ -23,37 +30,57 @@ class SecureStore {
   static const _keyApiBaseUrl = 'api_base_url';
   static const _keyPushDeviceToken = 'push_device_token';
 
+  Future<String?> _read(String key) async {
+    if (_memory != null) return _memory![key];
+    return _storage!.read(key: key);
+  }
+
+  Future<void> _write(String key, String value) async {
+    if (_memory != null) {
+      _memory![key] = value;
+      return;
+    }
+    await _storage!.write(key: key, value: value);
+  }
+
+  Future<void> _delete(String key) async {
+    if (_memory != null) {
+      _memory!.remove(key);
+      return;
+    }
+    await _storage!.delete(key: key);
+  }
+
   Future<JarvisMode> getMode() async {
-    final value = await _storage.read(key: _keyMode);
+    final value = await _read(_keyMode);
     if (value == null) return JarvisMode.fromStorage(AppConfig.defaultMode);
     return JarvisMode.fromStorage(value);
   }
 
   Future<void> setMode(JarvisMode mode) async {
-    await _storage.write(key: _keyMode, value: mode.storageValue);
+    await _write(_keyMode, mode.storageValue);
   }
 
-  Future<String?> getOpenAiApiKey() => _storage.read(key: _keyOpenAiApiKey);
+  Future<String?> getOpenAiApiKey() => _read(_keyOpenAiApiKey);
 
   Future<void> setOpenAiApiKey(String key) async {
-    await _storage.write(key: _keyOpenAiApiKey, value: key.trim());
+    await _write(_keyOpenAiApiKey, key.trim());
   }
 
   Future<void> clearOpenAiApiKey() async {
-    await _storage.delete(key: _keyOpenAiApiKey);
+    await _delete(_keyOpenAiApiKey);
   }
 
   Future<String> getOpenAiModel() async {
-    return await _storage.read(key: _keyOpenAiModel) ??
-        AppConfig.defaultOpenAiModel;
+    return await _read(_keyOpenAiModel) ?? AppConfig.defaultOpenAiModel;
   }
 
   Future<void> setOpenAiModel(String model) async {
-    await _storage.write(key: _keyOpenAiModel, value: model);
+    await _write(_keyOpenAiModel, model);
   }
 
   Future<UserProfile?> getUserProfile() async {
-    final raw = await _storage.read(key: _keyProfile);
+    final raw = await _read(_keyProfile);
     if (raw == null || raw.isEmpty) return null;
     try {
       return UserProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -63,7 +90,7 @@ class SecureStore {
   }
 
   Future<void> setUserProfile(UserProfile profile) async {
-    await _storage.write(key: _keyProfile, value: jsonEncode(profile.toJson()));
+    await _write(_keyProfile, jsonEncode(profile.toJson()));
   }
 
   /// Local mode is ready when an API key and a non-empty Jarvis name are set.
@@ -76,34 +103,34 @@ class SecureStore {
         profile.jarvisName.trim().isNotEmpty;
   }
 
-  Future<String?> getJwtToken() => _storage.read(key: _keyJwt);
+  Future<String?> getJwtToken() => _read(_keyJwt);
 
   Future<void> setJwtToken(String token) async {
-    await _storage.write(key: _keyJwt, value: token);
+    await _write(_keyJwt, token);
   }
 
   Future<void> deleteJwtToken() async {
-    await _storage.delete(key: _keyJwt);
+    await _delete(_keyJwt);
   }
 
-  Future<String?> getUsername() => _storage.read(key: _keyUsername);
+  Future<String?> getUsername() => _read(_keyUsername);
 
   Future<void> setUsername(String username) async {
-    await _storage.write(key: _keyUsername, value: username);
+    await _write(_keyUsername, username);
   }
 
   Future<void> deleteUsername() async {
-    await _storage.delete(key: _keyUsername);
+    await _delete(_keyUsername);
   }
 
-  Future<String?> getPassword() => _storage.read(key: _keyPassword);
+  Future<String?> getPassword() => _read(_keyPassword);
 
   Future<void> setPassword(String password) async {
-    await _storage.write(key: _keyPassword, value: password);
+    await _write(_keyPassword, password);
   }
 
   Future<void> deletePassword() async {
-    await _storage.delete(key: _keyPassword);
+    await _delete(_keyPassword);
   }
 
   Future<void> clearRemoteCredentials() async {
@@ -113,24 +140,23 @@ class SecureStore {
   }
 
   /// Operator-configured Jarvis FastAPI base URL (LAN or Tailscale).
-  Future<String?> getApiBaseUrl() => _storage.read(key: _keyApiBaseUrl);
+  Future<String?> getApiBaseUrl() => _read(_keyApiBaseUrl);
 
   Future<void> setApiBaseUrl(String url) async {
-    await _storage.write(key: _keyApiBaseUrl, value: url.trim());
+    await _write(_keyApiBaseUrl, url.trim());
   }
 
   Future<void> clearApiBaseUrl() async {
-    await _storage.delete(key: _keyApiBaseUrl);
+    await _delete(_keyApiBaseUrl);
   }
 
-  Future<String?> getPushDeviceToken() =>
-      _storage.read(key: _keyPushDeviceToken);
+  Future<String?> getPushDeviceToken() => _read(_keyPushDeviceToken);
 
   Future<void> setPushDeviceToken(String token) async {
-    await _storage.write(key: _keyPushDeviceToken, value: token.trim());
+    await _write(_keyPushDeviceToken, token.trim());
   }
 
   Future<void> clearPushDeviceToken() async {
-    await _storage.delete(key: _keyPushDeviceToken);
+    await _delete(_keyPushDeviceToken);
   }
 }

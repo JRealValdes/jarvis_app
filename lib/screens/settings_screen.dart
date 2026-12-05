@@ -134,9 +134,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
       if (mode == JarvisMode.remote) {
-        final valid = await _auth.validateToken();
+        final session = await _auth.ensureRemoteSession();
         if (!mounted) return;
-        if (!valid) {
+        if (session == TokenValidationResult.invalidAuth ||
+            session == TokenValidationResult.noToken) {
+          if (session == TokenValidationResult.invalidAuth) {
+            await _auth.logout();
+          }
+          if (!mounted) return;
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const LoginScreen()),
             (_) => false,
