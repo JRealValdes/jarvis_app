@@ -16,7 +16,8 @@ class TaskChatScreen extends StatefulWidget {
   State<TaskChatScreen> createState() => _TaskChatScreenState();
 }
 
-class _TaskChatScreenState extends State<TaskChatScreen> {
+class _TaskChatScreenState extends State<TaskChatScreen>
+    with WidgetsBindingObserver {
   late final ChatController _chat;
   final _input = TextEditingController();
   final _scrollController = ScrollController();
@@ -25,6 +26,7 @@ class _TaskChatScreenState extends State<TaskChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _chat = ChatController(
       threadId: widget.task.threadId,
       isTaskChat: true,
@@ -38,7 +40,15 @@ class _TaskChatScreenState extends State<TaskChatScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!_chat.ready) return;
+    _chat.reconcileOnResume(onUpdate: _rebuild);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _input.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -46,7 +56,13 @@ class _TaskChatScreenState extends State<TaskChatScreen> {
 
   Future<void> _send() async {
     final text = _input.text.trim();
-    if (text.isEmpty || _sending || _chat.sending) return;
+    if (text.isEmpty ||
+        _sending ||
+        _chat.sending ||
+        !_chat.ready ||
+        _chat.waitingOnBackgroundJob) {
+      return;
+    }
     _input.clear();
     setState(() => _sending = true);
     await _chat.send(text: text, onUpdate: _rebuild);

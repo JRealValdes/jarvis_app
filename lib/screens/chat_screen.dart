@@ -145,6 +145,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!_chat.ready) return;
+    unawaited(_chat.reconcileOnResume(onUpdate: _rebuild));
+  }
+
   Future<void> _loadApiBaseUrl() async {
     final base = await _store.getApiBaseUrl();
     if (!mounted) return;
@@ -183,10 +190,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   bool get _composerIdle =>
+      _chat.ready &&
       _mic.phase == ComposerMicPhase.idle &&
       !_chat.sending &&
       !_preparingSend &&
-      !_chat.needsOfflineKey;
+      !_chat.needsOfflineKey &&
+      !_chat.waitingOnBackgroundJob;
 
   bool get _canSend =>
       _composerIdle &&

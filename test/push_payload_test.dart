@@ -13,8 +13,12 @@ void main() {
     final job = PushPayload.tryParse({
       'type': 'chat_job',
       'job_id': 'job-1',
+      'thread_id': 'Alice',
+      'model_name': 'GPT_4O_MINI',
     });
     expect(job?.isChatJob, isTrue);
+    expect(job?.threadId, 'Alice');
+    expect(job?.modelName, 'GPT_4O_MINI');
 
     expect(PushPayload.tryParse({}), isNull);
     expect(PushPayload.tryParse({'type': 'other'}), isNotNull);

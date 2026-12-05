@@ -18,6 +18,7 @@ class _FakeOffline implements JarvisBackend {
     String message, {
     required String modelName,
     List<ChatImage> images = const [],
+    String? threadId,
   }) async {
     replies.add(message);
     lastImages = images;
@@ -25,13 +26,17 @@ class _FakeOffline implements JarvisBackend {
   }
 
   @override
-  Future<List<ChatTurn>> getMessageHistory({String? threadId}) async => [];
+  Future<List<ChatTurn>> getMessageHistory({
+    String? threadId,
+    String? modelName,
+  }) async =>
+      [];
 
   @override
-  Future<bool> individualCacheExists() async => false;
+  Future<bool> individualCacheExists({String? modelName}) async => false;
 
   @override
-  Future<void> resetSession({String? threadId}) async {}
+  Future<void> resetSession({String? threadId, String? modelName}) async {}
 }
 
 class _CredsWithKey extends LocalCredentials {
@@ -161,25 +166,29 @@ class _ThrowingRemote extends RemoteJarvisApi {
     String message, {
     required String modelName,
     List<ChatImage> images = const [],
+    String? threadId,
   }) async {
     // ignore: only_throw_errors
     throw error;
   }
 
   @override
-  Future<List<ChatTurn>> getMessageHistory({String? threadId}) async {
+  Future<List<ChatTurn>> getMessageHistory({
+    String? threadId,
+    String? modelName,
+  }) async {
     // ignore: only_throw_errors
     throw error;
   }
 
   @override
-  Future<bool> individualCacheExists() async {
+  Future<bool> individualCacheExists({String? modelName}) async {
     // ignore: only_throw_errors
     throw error;
   }
 
   @override
-  Future<void> resetSession({String? threadId}) async {
+  Future<void> resetSession({String? threadId, String? modelName}) async {
     // ignore: only_throw_errors
     throw error;
   }
@@ -195,17 +204,27 @@ class _AgentShim extends LocalJarvisAgent {
     String message, {
     required String modelName,
     List<ChatImage> images = const [],
+    String? threadId,
   }) =>
-      inner.ask(message, modelName: modelName, images: images);
+      inner.ask(
+        message,
+        modelName: modelName,
+        images: images,
+        threadId: threadId,
+      );
 
   @override
-  Future<List<ChatTurn>> getMessageHistory({String? threadId}) =>
-      inner.getMessageHistory(threadId: threadId);
+  Future<List<ChatTurn>> getMessageHistory({
+    String? threadId,
+    String? modelName,
+  }) =>
+      inner.getMessageHistory(threadId: threadId, modelName: modelName);
 
   @override
-  Future<bool> individualCacheExists() => inner.individualCacheExists();
+  Future<bool> individualCacheExists({String? modelName}) =>
+      inner.individualCacheExists(modelName: modelName);
 
   @override
-  Future<void> resetSession({String? threadId}) =>
-      inner.resetSession(threadId: threadId);
+  Future<void> resetSession({String? threadId, String? modelName}) =>
+      inner.resetSession(threadId: threadId, modelName: modelName);
 }

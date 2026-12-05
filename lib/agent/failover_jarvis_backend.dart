@@ -40,6 +40,9 @@ class FailoverJarvisBackend implements JarvisBackend {
   /// True once transport failover engaged for this process/session.
   bool get offlineActive => _offlineActive;
 
+  /// Underlying remote API (for async jobs / resume reconcile).
+  RemoteJarvisApi get remote => _remote;
+
   LocalJarvisAgent _createOffline({required bool skipWelcome}) {
     if (_offlineFactory != null) {
       return _offlineFactory(skipWelcome: skipWelcome);
@@ -110,32 +113,47 @@ class FailoverJarvisBackend implements JarvisBackend {
   }
 
   @override
-  Future<List<ChatTurn>> getMessageHistory({String? threadId}) {
+  Future<List<ChatTurn>> getMessageHistory({
+    String? threadId,
+    String? modelName,
+  }) {
     return _remoteOrOffline(
       remoteOp: () async {
-        final history = await _remote.getMessageHistory(threadId: threadId);
+        final history = await _remote.getMessageHistory(
+          threadId: threadId,
+          modelName: modelName,
+        );
         if (history.isNotEmpty) {
           _skipWelcomeOnCutover = true;
         }
         return history;
       },
-      offlineOp: (o) => o.getMessageHistory(threadId: threadId),
+      offlineOp: (o) => o.getMessageHistory(
+        threadId: threadId,
+        modelName: modelName,
+      ),
     );
   }
 
   @override
-  Future<void> resetSession({String? threadId}) {
+  Future<void> resetSession({String? threadId, String? modelName}) {
     return _remoteOrOffline(
-      remoteOp: () => _remote.resetSession(threadId: threadId),
-      offlineOp: (o) => o.resetSession(threadId: threadId),
+      remoteOp: () => _remote.resetSession(
+        threadId: threadId,
+        modelName: modelName,
+      ),
+      offlineOp: (o) => o.resetSession(
+        threadId: threadId,
+        modelName: modelName,
+      ),
     );
   }
 
   @override
-  Future<bool> individualCacheExists() {
+  Future<bool> individualCacheExists({String? modelName}) {
     return _remoteOrOffline(
-      remoteOp: () => _remote.individualCacheExists(),
-      offlineOp: (o) => o.individualCacheExists(),
+      remoteOp: () => _remote.individualCacheExists(modelName: modelName),
+      offlineOp: (o) => o.individualCacheExists(modelName: modelName),
     );
   }
 }

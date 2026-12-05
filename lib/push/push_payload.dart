@@ -4,11 +4,15 @@ class PushPayload {
     required this.type,
     this.taskId,
     this.jobId,
+    this.threadId,
+    this.modelName,
   });
 
   final String type;
   final String? taskId;
   final String? jobId;
+  final String? threadId;
+  final String? modelName;
 
   bool get isPeriodicTask => type == 'periodic_task' && (taskId ?? '').isNotEmpty;
   bool get isChatJob => type == 'chat_job' && (jobId ?? '').isNotEmpty;
@@ -22,6 +26,8 @@ class PushPayload {
       type: type,
       taskId: _stringOrNull(data['task_id']),
       jobId: _stringOrNull(data['job_id']),
+      threadId: _stringOrNull(data['thread_id']),
+      modelName: _stringOrNull(data['model_name']),
     );
   }
 

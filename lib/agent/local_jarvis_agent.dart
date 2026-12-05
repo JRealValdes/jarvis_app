@@ -67,13 +67,16 @@ class LocalJarvisAgent implements JarvisBackend {
   }
 
   @override
-  Future<List<ChatTurn>> getMessageHistory({String? threadId}) async {
+  Future<List<ChatTurn>> getMessageHistory({
+    String? threadId,
+    String? modelName,
+  }) async {
     final id = threadId ?? _threadId;
     return _store.getUiHistory(id);
   }
 
   @override
-  Future<void> resetSession({String? threadId}) async {
+  Future<void> resetSession({String? threadId, String? modelName}) async {
     final id = threadId ?? _threadId;
     await _store.clearThread(id);
     _session?.reset();
@@ -81,7 +84,7 @@ class LocalJarvisAgent implements JarvisBackend {
   }
 
   @override
-  Future<bool> individualCacheExists() async {
+  Future<bool> individualCacheExists({String? modelName}) async {
     return _store.threadExists(_threadId);
   }
 
