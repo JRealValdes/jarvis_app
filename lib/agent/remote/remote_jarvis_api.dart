@@ -307,10 +307,20 @@ class RemoteJarvisApi implements JarvisBackend, JarvisAdminBackend {
   }
 
   @override
-  Future<List<ChatTurn>> getMessageHistory({String? threadId}) async {
+  Future<List<ChatTurn>> getMessageHistory({
+    String? threadId,
+    String? modelName,
+  }) async {
+    final query = <String, String>{};
+    if (threadId != null && threadId.isNotEmpty) {
+      query['thread_id'] = threadId;
+    }
+    if (modelName != null && modelName.isNotEmpty) {
+      query['model_name'] = modelName;
+    }
     final resp = await _get(
       '/message-history',
-      query: threadId != null ? {'thread_id': threadId} : null,
+      query: query.isEmpty ? null : query,
     );
     _ensureOk(resp, 'History');
     final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
@@ -321,17 +331,27 @@ class RemoteJarvisApi implements JarvisBackend, JarvisAdminBackend {
   }
 
   @override
-  Future<void> resetSession({String? threadId}) async {
+  Future<void> resetSession({String? threadId, String? modelName}) async {
+    final body = <String, dynamic>{};
+    if (threadId != null && threadId.isNotEmpty) {
+      body['thread_id'] = threadId;
+    }
+    if (modelName != null && modelName.isNotEmpty) {
+      body['model_name'] = modelName;
+    }
     final resp = await _post(
       '/reset-session',
-      body: threadId != null ? {'thread_id': threadId} : null,
+      body: body.isEmpty ? null : body,
     );
     _ensureOk(resp, 'Reset');
   }
 
   @override
-  Future<bool> individualCacheExists() async {
-    final resp = await _get('/individual-cache-status');
+  Future<bool> individualCacheExists({String? modelName}) async {
+    final query = (modelName != null && modelName.isNotEmpty)
+        ? {'model_name': modelName}
+        : null;
+    final resp = await _get('/individual-cache-status', query: query);
     _ensureOk(resp, 'Cache exists check');
     final body = jsonDecode(resp.body);
     return body['exists'] == true;
@@ -537,6 +557,30 @@ class RemoteJarvisApi implements JarvisBackend, JarvisAdminBackend {
     }
     final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
     return ChatJob.fromJson(Map<String, dynamic>.from(decoded as Map));
+  }
+
+  /// `GET /jobs` — newest first; optional filters for resume without a stored id.
+  Future<List<ChatJob>> listJobs({
+    String? threadId,
+    String? status,
+    int limit = 20,
+  }) async {
+    final query = <String, String>{
+      'limit': '$limit',
+    };
+    if (threadId != null && threadId.isNotEmpty) {
+      query['thread_id'] = threadId;
+    }
+    if (status != null && status.isNotEmpty) {
+      query['status'] = status;
+    }
+    final resp = await _get('/jobs', query: query);
+    _ensureOk(resp, 'List jobs');
+    final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+    if (decoded is! List) return const [];
+    return decoded
+        .map((e) => ChatJob.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 }
 

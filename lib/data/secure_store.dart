@@ -29,6 +29,9 @@ class SecureStore {
   static const _keyPassword = 'password';
   static const _keyApiBaseUrl = 'api_base_url';
   static const _keyPushDeviceToken = 'push_device_token';
+  static const _keyPendingJobId = 'pending_chat_job_id';
+  static const _keyPendingJobThread = 'pending_chat_job_thread';
+  static const _keyPendingJobModel = 'pending_chat_job_model';
 
   Future<String?> _read(String key) async {
     if (_memory != null) return _memory![key];
@@ -158,5 +161,35 @@ class SecureStore {
 
   Future<void> clearPushDeviceToken() async {
     await _delete(_keyPushDeviceToken);
+  }
+
+  Future<String?> getPendingChatJobId() => _read(_keyPendingJobId);
+
+  Future<String?> getPendingChatJobThread() => _read(_keyPendingJobThread);
+
+  Future<String?> getPendingChatJobModel() => _read(_keyPendingJobModel);
+
+  Future<void> setPendingChatJob({
+    required String jobId,
+    String? threadId,
+    String? modelName,
+  }) async {
+    await _write(_keyPendingJobId, jobId);
+    if (threadId != null && threadId.isNotEmpty) {
+      await _write(_keyPendingJobThread, threadId);
+    } else {
+      await _delete(_keyPendingJobThread);
+    }
+    if (modelName != null && modelName.isNotEmpty) {
+      await _write(_keyPendingJobModel, modelName);
+    } else {
+      await _delete(_keyPendingJobModel);
+    }
+  }
+
+  Future<void> clearPendingChatJob() async {
+    await _delete(_keyPendingJobId);
+    await _delete(_keyPendingJobThread);
+    await _delete(_keyPendingJobModel);
   }
 }

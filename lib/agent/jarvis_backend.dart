@@ -13,11 +13,14 @@ abstract class JarvisBackend {
     String? threadId,
   });
 
-  Future<List<ChatTurn>> getMessageHistory({String? threadId});
+  Future<List<ChatTurn>> getMessageHistory({
+    String? threadId,
+    String? modelName,
+  });
 
-  Future<void> resetSession({String? threadId});
+  Future<void> resetSession({String? threadId, String? modelName});
 
-  Future<bool> individualCacheExists();
+  Future<bool> individualCacheExists({String? modelName});
 }
 
 /// Admin-only operations (remote FastAPI).
